@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kancsós Tejmérő Logikai Játék</title>
+<style>
+  :root {
+    --bg-primary: #0f172a;
+    --bg-secondary: #1e293b;
+    --bg-card: #1e293b;
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    --accent: #38bdf8;
+    --accent-hover: #0284c7;
+    --success: #22c55e;
+    --warning: #f59e0b;
+    --border: #334155;
+    --jug-glass: rgba(255, 255, 255, 0.12);
+    --jug-border: rgba(255, 255, 255, 0.45);
+    --jug-highlight: rgba(255, 255, 255, 0.25);
+    --milk-color: #ffffff;
+    --milk-top: #e2e8f0;
+    --milk-shadow: rgba(148, 163, 184, 0.4);
+    --selected-glow: #38bdf8;
+  }
+
+  [data-theme="light"] {
+    --bg-primary: #e0f2fe;
+    --bg-secondary: #f0f9ff;
+    --bg-card: #ffffff;
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --accent: #0284c7;
+    --accent-hover: #0369a1;
+    --success: #16a34a;
+    --warning: #d97706;
+    --border: #bae6fd;
+    --jug-glass: rgba(14, 165, 233, 0.08);
+    --jug-border: #0284c7;
+    --jug-highlight: rgba(255, 255, 255, 0.7);
+    --milk-color: #fffbeb;
+    --milk-top: #fef3c7;
+    --milk-shadow: rgba(217, 119, 6, 0.25);
+    --selected-glow: #0284c7;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  body {
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+    transition: background 0.3s ease, color 0.3s ease;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 860px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 24px;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);
+    transition: background 0.3s ease, border-color 0.3s ease;
+  }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  h1 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .theme-toggle {
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+    padding: 8px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s;
+  }
+
+  .theme-toggle:hover {
+    border-color: var(--accent);
+    transform: translateY(-1px);
+  }
+
+  .controls-top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .levels {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .level-btn {
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+    padding: 8px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+
+  .level-btn.active {
+    background: var(--accent);
+    color: #ffffff;
+    border-color: var(--accent);
+  }
+
+  .stats {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    background: var(--bg-secondary);
+    padding: 8px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    font-size: 0.9rem;
+  }
+
+  .stat-val {
+    font-weight: 700;
+    color: var(--accent);
+    font-size: 1.05rem;
+  }
+
+  .goal-banner {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 16px;
+    text-align: center;
+    margin-bottom: 24px;
+    font-size: 1rem;
+  }
+
+  .goal-banner strong {
+    color: var(--accent);
+    font-size: 1.15rem;
+  }
+
+  .stage {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    gap: 36px;
+    min-height: 290px;
+    padding: 30px 10px 20px;
+    background: var(--bg-secondary);
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    margin-bottom: 20px;
+    overflow: hidden;
+  }
+
+  .jug-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+    user-select: none;
+    transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    z-index: 2;
+  }
+
+  .jug-wrapper:hover {
+    transform: translateY(-4px);
+  }
+
+  .jug-wrapper.selected {
+    transform: translateY(-14px);
+  }
+
+  .jug-wrapper.selected .jug {
+    box-shadow: 0 0 0 3px var(--selected-glow), 0 12px 24px rgba(56, 189, 248, 0.35);
+    border-color: var(--selected-glow);
+  }
+
+  .jug-label-top {
+    font-size: 1.25rem;
+    font-weight: 800;
+    margin-bottom: 8px;
+    color: var(--text-primary);
+    background: var(--bg-card);
+    padding: 4px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+  }
+
+  .jug {
+    position: relative;
+    width: 96px;
+    background: var(--jug-glass);
+    border: 3px solid var(--jug-border);
+    border-top: none;
+    border-radius: 4px 4px 18px 18px;
+    overflow: hidden;
+    display: flex;
+    align-items: flex-end;
+    box-shadow: inset 0 0 15px rgba(0,0,0,0.1);
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  /* Glass reflection */
+  .jug::after {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: 10px;
+    width: 10px;
+    bottom: 14px;
+    background: linear-gradient(to bottom, var(--jug-highlight), transparent);
+    border-radius: 99px;
+    pointer-events: none;
+    z-index: 4;
+  }
+
+  /* Graduation ticks */
+  .ticks {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    pointer-events: none;
+    z-index: 3;
+    padding: 0;
+  }
+
+  .tick {
+    width: 14px;
+    height: 2px;
+    background: var(--jug-border);
+    opacity: 0.7;
+  }
+
+  .tick:first-child {
+    opacity: 0;
+  }
+
+  .milk {
+    position: relative;
+    width: 100%;
+    height: 0%;
+    background: linear-gradient(180deg, var(--milk-top) 0%, var(--milk-color) 18%, var(--milk-color) 100%);
+    transition: height 0.55s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 2;
+    box-shadow: inset 0 -6px 12px var(--milk-shadow);
+  }
+
+  .milk::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 6px;
+    background: var(--milk-top);
+    border-bottom: 1px solid rgba(0,0,0,0.08);
+  }
+
+  .jug-cap {
+    margin-top: 10px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+
+  /* Pouring stream animation */
+  .pour-stream {
+    position: absolute;
+    width: 8px;
+    background: var(--milk-color);
+    border-radius: 4px;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 5;
+    box-shadow: 0 0 8px rgba(255,255,255,0.6);
+    transition: opacity 0.15s;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  button.action-btn {
+    padding: 10px 18px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  button.action-btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    transform: translateY(-1px);
+  }
+
+  button.action-btn.primary {
+    background: var(--accent);
+    color: #ffffff;
+    border-color: var(--accent);
+  }
+
+  button.action-btn.primary:hover:not(:disabled) {
+    background: var(--accent-hover);
+  }
+
+  button.action-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .status-msg {
+    text-align: center;
+    min-height: 28px;
+    font-weight: 600;
+    font-size: 0.95rem;
+    margin-bottom: 16px;
+    color: var(--text-secondary);
+  }
+
+  .status-msg.win {
+    color: var(--success);
+    font-size: 1.1rem;
+  }
+
+  .history-box {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+  }
+
+  .history-title {
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+  }
+
+  .history-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    max-height: 110px;
+    overflow-y: auto;
+  }
+
+  .history-chip {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    color: var(--text-primary);
+  }
+
+  @media (max-width: 560px) {
+    .stage {
+      gap: 16px;
+    }
+    .jug {
+      width: 76px;
+    }
+  }
+</style>
+</head>
+<body data-theme="dark">
+
+<div class="container">
+  <header>
+    <h1>🥛 Kancsós Tejmérő Játék</h1>
+    <button class="theme-toggle" id="themeBtn" onclick="toggleTheme()">
+      <span id="themeIcon">☀️</span> <span id="themeText">Világos mód</span>
+    </button>
+  </header>
+
+  <div class="controls-top">
+    <div class="levels" id="levelButtons"></div>
+    <div class="stats">
+      <div>Lépések: <span class="stat-val" id="moveCount">0</span></div>
+      <div>Cél: <span class="stat-val" id="bestMoves">-</span> lépés</div>
+    </div>
+  </div>
+
+  <div class="goal-banner" id="goalBanner"></div>
+
+  <div class="stage" id="stage">
+    <div class="pour-stream" id="pourStream"></div>
+  </div>
+
+  <div class="status-msg" id="statusMsg">Kattints arra a kancsóra, amelyikből önteni szeretnél!</div>
+
+  <div class="actions">
+    <button class="action-btn" id="undoBtn" onclick="undoMove()" disabled>↩️ Visszavonás</button>
+    <button class="action-btn" onclick="resetLevel()">🔄 Újrakezdés</button>
+    <button class="action-btn primary" id="solveBtn" onclick="toggleAutoSolve()">▶️ Automatikus megoldás</button>
+  </div>
+
+  <div class="history-box">
+    <div class="history-title">Lépésnapló</div>
+    <div class="history-list" id="historyList"></div>
+  </div>
+</div>
+
+<script>
+const LEVELS = [
+  {
+    id: 0,
+    name: "1. Klasszikus (8–5–3 dl)",
+    capacities: [8, 5, 3],
+    initial: [8, 0, 0],
+    target: 4,
+    optimal: 6,
+    solution: [[0,1], [1,2], [2,0], [1,2], [0,1], [1,2]]
+  },
+  {
+    id: 1,
+    name: "2. Közepes (10–7–3 dl)",
+    capacities: [10, 7, 3],
+    initial: [10, 0, 0],
+    target: 5,
+    optimal: 9,
+    solution: [[0,1], [1,2], [2,0], [1,2], [2,0], [1,2], [0,1], [1,2], [2,0]]
+  },
+  {
+    id: 2,
+    name: "3. Haladó (12–7–5 dl)",
+    capacities: [12, 7, 5],
+    initial: [12, 0, 0],
+    target: 6,
+    optimal: 11,
+    solution: [[0,1], [1,2], [2,0], [1,2], [2,0], [1,2], [0,1], [1,2], [2,0], [1,2], [2,0]]
+  },
+  {
+    id: 3,
+    name: "4. Mester (16–9–7 dl)",
+    capacities: [16, 9, 7],
+    initial: [16, 0, 0],
+    target: 8,
+    optimal: 15,
+    solution: [[0,1], [1,2], [2,0], [1,2], [2,0], [1,2], [0,1], [1,2], [2,0], [1,2], [2,0], [1,2], [0,1], [1,2], [2,0]]
+  }
+];
+
+let currentLevelIdx = 0;
+let state = [];
+let history = [];
+let selectedJug = null;
+let isAutoSolving = false;
+let autoSolveTimer = null;
+let isAnimating = false;
+
+function toggleTheme() {
+  const body = document.body;
+  const isDark = body.getAttribute("data-theme") === "dark";
+  const nextTheme = isDark ? "light" : "dark";
+  body.setAttribute("data-theme", nextTheme);
+  document.getElementById("themeIcon").textContent = isDark ? "🌙" : "☀️";
+  document.getElementById("themeText").textContent = isDark ? "Sötét mód" : "Világos mód";
+}
+
+function initLevelButtons() {
+  const container = document.getElementById("levelButtons");
+  container.innerHTML = "";
+  LEVELS.forEach((lvl, idx) => {
+    const btn = document.createElement("button");
+    btn.className = "level-btn" + (idx === currentLevelIdx ? " active" : "");
+    btn.textContent = lvl.name;
+    btn.onclick = () => loadLevel(idx);
+    container.appendChild(btn);
+  });
+}
+
+function loadLevel(idx) {
+  stopAutoSolve();
+  currentLevelIdx = idx;
+  const lvl = LEVELS[idx];
+  state = [...lvl.initial];
+  history = [{ state: [...state], desc: "Kezdés: " + state.join(" – ") + " dl" }];
+  selectedJug = null;
+  isAnimating = false;
+
+  document.querySelectorAll(".level-btn").forEach((b, i) => {
+    b.classList.toggle("active", i === idx);
+  });
+
+  document.getElementById("goalBanner").innerHTML =
+    `Feladat: Mérj ki pontosan <strong>${lvl.target} deciliter</strong> tejet valamelyik kancsóban!`;
+  document.getElementById("bestMoves").textContent = lvl.optimal;
+  document.getElementById("statusMsg").className = "status-msg";
+  document.getElementById("statusMsg").textContent = "Kattints arra a kancsóra, amelyikből önteni szeretnél!";
+
+  buildJugs();
+  updateUI();
+}
+
+function buildJugs() {
+  const stage = document.getElementById("stage");
+  const stream = document.getElementById("pourStream");
+  stage.innerHTML = "";
+  stage.appendChild(stream);
+
+  const lvl = LEVELS[currentLevelIdx];
+  const maxCap = Math.max(...lvl.capacities);
+  const maxHeightPx = 200;
+
+  lvl.capacities.forEach((cap, idx) => {
+    const heightPx = Math.max(85, Math.round((cap / maxCap) * maxHeightPx));
+
+    const wrapper = document.createElement("div");
+    wrapper.className = "jug-wrapper";
+    wrapper.id = `jug-wrap-${idx}`;
+    wrapper.onclick = () => handleJugClick(idx);
+
+    const topLabel = document.createElement("div");
+    topLabel.className = "jug-label-top";
+    topLabel.id = `jug-val-${idx}`;
+    topLabel.textContent = `${state[idx]} dl`;
+
+    const jug = document.createElement("div");
+    jug.className = "jug";
+    jug.id = `jug-${idx}`;
+    jug.style.height = heightPx + "px";
+
+    const ticks = document.createElement("div");
+    ticks.className = "ticks";
+    for (let t = 0; t < cap; t++) {
+      const tick = document.createElement("div");
+      tick.className = "tick";
+      ticks.appendChild(tick);
+    }
+
+    const milk = document.createElement("div");
+    milk.className = "milk";
+    milk.id = `milk-${idx}`;
+
+    const capLabel = document.createElement("div");
+    capLabel.className = "jug-cap";
+    capLabel.textContent = `${cap} dl-es kancsó`;
+
+    jug.appendChild(ticks);
+    jug.appendChild(milk);
+    wrapper.appendChild(topLabel);
+    wrapper.appendChild(jug);
+    wrapper.appendChild(capLabel);
+    stage.appendChild(wrapper);
+  });
+}
+
+function handleJugClick(idx) {
+  if (isAutoSolving || isAnimating) return;
+
+  const lvl = LEVELS[currentLevelIdx];
+  if (state.includes(lvl.target)) return;
+
+  if (selectedJug === null) {
+    if (state[idx] === 0) {
+      setStatus("Ez a kancsó üres! Válassz olyan kancsót, amiben van tej.");
+      return;
+    }
+    selectedJug = idx;
+    setStatus(`Kiválasztva: ${lvl.capacities[idx]} dl-es kancsó (${state[idx]} dl). Kattints a cél kancsóra!`);
+    updateUI();
+  } else if (selectedJug === idx) {
+    selectedJug = null;
+    setStatus("Kiválasztás megszüntetve. Válassz egy kancsót!");
+    updateUI();
+  } else {
+    const from = selectedJug;
+    const to = idx;
+    selectedJug = null;
+    performPour(from, to);
+  }
+}
+
+function performPour(from, to, callback) {
+  const lvl = LEVELS[currentLevelIdx];
+  const space = lvl.capacities[to] - state[to];
+  const amount = Math.min(state[from], space);
+
+  if (amount <= 0) {
+    setStatus("A cél kancsó már tele van!");
+    updateUI();
+    if (callback) callback();
+    return;
+  }
+
+  isAnimating = true;
+  animateStream(from, to);
+
+  state[from] -= amount;
+  state[to] += amount;
+
+  const desc = `${lvl.capacities[from]} dl → ${lvl.capacities[to]} dl (${amount} dl)`;
+  history.push({ state: [...state], desc });
+
+  updateUI();
+
+  setTimeout(() => {
+    isAnimating = false;
+    checkWin();
+    if (callback) callback();
+  }, 560);
+}
+
+function animateStream(from, to) {
+  const stage = document.getElementById("stage");
+  const fromEl = document.getElementById(`jug-${from}`);
+  const toEl = document.getElementById(`jug-${to}`);
+  const stream = document.getElementById("pourStream");
+
+  const stageRect = stage.getBoundingClientRect();
+  const fromRect = fromEl.getBoundingClientRect();
+  const toRect = toEl.getBoundingClientRect();
+
+  const startX = (fromRect.left + fromRect.right) / 2 - stageRect.left;
+  const endX = (toRect.left + toRect.right) / 2 - stageRect.left;
+  const topY = Math.min(fromRect.top, toRect.top) - stageRect.top - 10;
+  const bottomY = toRect.bottom - stageRect.top - 12;
+
+  stream.style.left = endX - 4 + "px";
+  stream.style.top = topY + "px";
+  stream.style.height = (bottomY - topY) + "px";
+  stream.style.opacity = "1";
+
+  setTimeout(() => {
+    stream.style.opacity = "0";
+  }, 420);
+}
+
+function updateUI() {
+  const lvl = LEVELS[currentLevelIdx];
+  lvl.capacities.forEach((cap, idx) => {
+    const pct = (state[idx] / cap) * 100;
+    document.getElementById(`milk-${idx}`).style.height = pct + "%";
+    document.getElementById(`jug-val-${idx}`).textContent = `${state[idx]} dl`;
+    document.getElementById(`jug-wrap-${idx}`).classList.toggle("selected", selectedJug === idx);
+  });
+
+  document.getElementById("moveCount").textContent = history.length - 1;
+  document.getElementById("undoBtn").disabled = history.length <= 1 || isAutoSolving;
+
+  const histList = document.getElementById("historyList");
+  histList.innerHTML = "";
+  history.forEach((item, i) => {
+    const chip = document.createElement("div");
+    chip.className = "history-chip";
+    chip.textContent = i === 0 ? item.desc : `${i}. ${item.desc} [${item.state.join("–")}]`;
+    histList.appendChild(chip);
+  });
+  histList.scrollTop = histList.scrollHeight;
+}
+
+function checkWin() {
+  const lvl = LEVELS[currentLevelIdx];
+  if (state.includes(lvl.target)) {
+    const moves = history.length - 1;
+    const msg = document.getElementById("statusMsg");
+    msg.className = "status-msg win";
+    msg.textContent = `🎉 Gratulálok! Sikerült kimérni a ${lvl.target} dl tejet ${moves} lépésből!`;
+    stopAutoSolve();
+  } else if (!isAutoSolving) {
+    setStatus("Válassz egy kancsót a következő öntéshez!");
+  }
+}
+
+function setStatus(text) {
+  const msg = document.getElementById("statusMsg");
+  msg.className = "status-msg";
+  msg.textContent = text;
+}
+
+function undoMove() {
+  if (history.length <= 1 || isAutoSolving || isAnimating) return;
+  history.pop();
+  state = [...history[history.length - 1].state];
+  selectedJug = null;
+  setStatus("Utolsó lépés visszavonva.");
+  updateUI();
+}
+
+function resetLevel() {
+  loadLevel(currentLevelIdx);
+}
+
+function toggleAutoSolve() {
+  if (isAutoSolving) {
+    stopAutoSolve();
+  } else {
+    startAutoSolve();
+  }
+}
+
+function startAutoSolve() {
+  loadLevel(currentLevelIdx);
+  isAutoSolving = true;
+  document.getElementById("solveBtn").textContent = "⏹️ Megállítás";
+  setStatus("Automatikus megoldás folyamatban...");
+
+  const steps = LEVELS[currentLevelIdx].solution;
+  let stepIdx = 0;
+
+  function nextStep() {
+    if (!isAutoSolving || stepIdx >= steps.length) {
+      stopAutoSolve();
+      return;
+    }
+    const [from, to] = steps[stepIdx];
+    stepIdx++;
+    performPour(from, to, () => {
+      if (isAutoSolving && stepIdx < steps.length) {
+        autoSolveTimer = setTimeout(nextStep, 550);
+      } else {
+        stopAutoSolve();
+      }
+    });
+  }
+
+  autoSolveTimer = setTimeout(nextStep, 400);
+}
+
+function stopAutoSolve() {
+  isAutoSolving = false;
+  clearTimeout(autoSolveTimer);
+  document.getElementById("solveBtn").textContent = "▶️ Automatikus megoldás";
+  document.getElementById("undoBtn").disabled = history.length <= 1;
+}
+
+initLevelButtons();
+loadLevel(0);
+</script>
+</body>
+</html>

@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Folyami Átkelés Logikai Játék</title>
+<style>
+  :root {
+    --bg-main: #0f172a;
+    --bg-card: #1e293b;
+    --bg-panel: #0b1120;
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-hover: #0284c7;
+    --success: #22c55e;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --border: #334155;
+    --grass-top: #15803d;
+    --grass-bot: #14532d;
+    --water-top: #0284c7;
+    --water-bot: #0369a1;
+    --boat-wood: #92400e;
+    --boat-rim: #b45309;
+  }
+
+  [data-theme="light"] {
+    --bg-main: #f1f5f9;
+    --bg-card: #ffffff;
+    --bg-panel: #f8fafc;
+    --text-main: #0f172a;
+    --text-muted: #475569;
+    --accent: #0284c7;
+    --accent-hover: #0369a1;
+    --success: #16a34a;
+    --warning: #d97706;
+    --danger: #dc2626;
+    --border: #cbd5e1;
+    --grass-top: #22c55e;
+    --grass-bot: #16a34a;
+    --water-top: #38bdf8;
+    --water-bot: #0284c7;
+    --boat-wood: #92400e;
+    --boat-rim: #d97706;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+
+  body {
+    background: var(--bg-main);
+    color: var(--text-main);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 18px;
+    transition: background 0.3s, color 0.3s;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 980px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 22px;
+    box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.25);
+  }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 18px;
+  }
+
+  h1 {
+    font-size: 1.45rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .header-btns {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    background: var(--bg-panel);
+    color: var(--text-main);
+    border: 1px solid var(--border);
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s;
+  }
+
+  .btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    transform: translateY(-1px);
+  }
+
+  .btn.primary {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
+  .btn.primary:hover:not(:disabled) {
+    background: var(--accent-hover);
+  }
+
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .info-drawer {
+    display: none;
+    background: var(--bg-panel);
+    border: 1px solid var(--accent);
+    border-radius: 14px;
+    padding: 16px 20px;
+    margin-bottom: 18px;
+    line-height: 1.55;
+    font-size: 0.92rem;
+  }
+
+  .info-drawer.open {
+    display: block;
+    animation: fadeIn 0.25s ease;
+  }
+
+  .info-drawer h3 {
+    color: var(--accent);
+    margin-bottom: 8px;
+    font-size: 1.05rem;
+  }
+
+  .info-drawer ol {
+    margin: 8px 0 8px 22px;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .level-tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .tab-btn {
+    padding: 8px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg-panel);
+    color: var(--text-muted);
+    font-weight: 700;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .tab-btn.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
+  .stats-pill {
+    display: flex;
+    gap: 16px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    padding: 8px 16px;
+    border-radius: 12px;
+    font-size: 0.88rem;
+  }
+
+  .stats-pill strong {
+    color: var(--accent);
+  }
+
+  /* River Arena */
+  .river-arena {
+    position: relative;
+    height: 360px;
+    border-radius: 18px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: 220px 1fr 220px;
+    margin-bottom: 16px;
+    user-select: none;
+  }
+
+  .bank {
+    background: linear-gradient(180deg, var(--grass-top), var(--grass-bot));
+    padding: 14px 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    z-index: 3;
+    position: relative;
+  }
+
+  .bank.left {
+    border-right: 4px solid #78350f;
+  }
+
+  .bank.right {
+    border-left: 4px solid #78350f;
+  }
+
+  .bank-title {
+    background: rgba(0, 0, 0, 0.35);
+    color: #fff;
+    font-weight: 800;
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 5px 10px;
+    border-radius: 999px;
+    text-align: center;
+  }
+
+  .bank-people {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    align-content: center;
+    flex: 1;
+    padding: 10px 0;
+  }
+
+  /* River Water */
+  .water {
+    position: relative;
+    background: linear-gradient(180deg, var(--water-top), var(--water-bot));
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+  }
+
+  .wave {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 16px;
+    opacity: 0.25;
+    background: repeating-radial-gradient(circle at 12px 8px, transparent 0, transparent 8px, #fff 9px, transparent 11px);
+    animation: drift 6s linear infinite;
+  }
+
+  .wave:nth-child(1) { top: 20%; }
+  .wave:nth-child(2) { top: 52%; animation-duration: 9s; animation-direction: reverse; }
+  .wave:nth-child(3) { top: 82%; animation-duration: 7s; }
+
+  @keyframes drift {
+    from { background-position-x: 0; }
+    to { background-position-x: 120px; }
+  }
+
+  /* Clickable Boat */
+  .boat-wrapper {
+    position: absolute;
+    bottom: 68px;
+    width: 176px;
+    transition: left 0.85s cubic-bezier(0.45, 0.05, 0.55, 0.95), transform 0.2s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    z-index: 5;
+    cursor: pointer;
+  }
+
+  .boat-wrapper.at-left {
+    left: 14px;
+  }
+
+  .boat-wrapper.at-right {
+    left: calc(100% - 190px);
+  }
+
+  .boat-wrapper:hover {
+    transform: translateY(-4px);
+  }
+
+  .boat-wrapper.ready .boat-hull {
+    box-shadow: 0 0 0 3px #fbbf24, 0 10px 22px rgba(0, 0, 0, 0.4);
+  }
+
+  .boat-badge {
+    background: rgba(15, 23, 42, 0.85);
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    white-space: nowrap;
+    transition: background 0.2s, transform 0.2s;
+  }
+
+  .boat-wrapper.ready .boat-badge {
+    background: var(--warning);
+    color: #fff;
+    border-color: #fde68a;
+  }
+
+  .boat-passengers {
+    display: flex;
+    gap: 6px;
+    min-height: 54px;
+    align-items: flex-end;
+    margin-bottom: -8px;
+    z-index: 6;
+  }
+
+  .boat-hull {
+    width: 172px;
+    height: 36px;
+    background: linear-gradient(180deg, var(--boat-rim), var(--boat-wood));
+    border: 2px solid #451a03;
+    border-radius: 6px 6px 34px 34px;
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.35);
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    transition: box-shadow 0.25s;
+  }
+
+  /* Character Cards */
+  .person {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 8px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.25);
+    min-width: 58px;
+  }
+
+  .person:hover {
+    transform: translateY(-3px) scale(1.04);
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+  }
+
+  .person.soldier {
+    background: linear-gradient(145deg, #1e3a8a, #1d4ed8);
+    color: #fff;
+  }
+
+  .person.boy {
+    background: linear-gradient(145deg, #d97706, #f59e0b);
+    color: #fff;
+  }
+
+  .person-icon {
+    font-size: 1.35rem;
+    line-height: 1.1;
+  }
+
+  .person-label {
+    font-size: 0.72rem;
+    font-weight: 800;
+    margin-top: 2px;
+  }
+
+  /* Controls & Status */
+  .controls-bar {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .status-banner {
+    text-align: center;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    font-weight: 700;
+    font-size: 0.95rem;
+    margin-bottom: 16px;
+  }
+
+  .status-banner.win {
+    background: rgba(34, 197, 94, 0.16);
+    border-color: var(--success);
+    color: var(--success);
+    font-size: 1.05rem;
+  }
+
+  .status-banner.error {
+    background: rgba(239, 68, 68, 0.15);
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+
+  .log-box {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 16px;
+  }
+
+  .log-title {
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+
+  .log-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    max-height: 100px;
+    overflow-y: auto;
+  }
+
+  .log-chip {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+  }
+
+  @media (max-width: 720px) {
+    .river-arena {
+      grid-template-columns: 125px 1fr 125px;
+      height: 390px;
+    }
+    .boat-wrapper {
+      width: 136px;
+    }
+    .boat-wrapper.at-right {
+      left: calc(100% - 144px);
+    }
+    .boat-hull {
+      width: 132px;
+    }
+  }
+</style>
+</head>
+<body data-theme="dark">
+
+<div class="app">
+  <header>
+    <h1>🚣 Folyami Átkelés Logikai Játék</h1>
+    <div class="header-btns">
+      <button class="btn" onclick="toggleInfo()">💡 Megoldási stratégia</button>
+      <button class="btn" id="themeBtn" onclick="toggleTheme()">☀️ Világos mód</button>
+    </div>
+  </header>
+
+  <div class="info-drawer" id="infoDrawer">
+    <h3>Hogyan kelhetnek át a katonák és a fiúk?</h3>
+    <p>A csónakban <strong>legfeljebb 1 katona</strong> VAGY <strong>legfeljebb 2 fiú</strong> utazhat egyszerre, és üresen nem tud visszajönni. A kulcs, hogy a két fiú „révészként” segíti át egyesével a katonákat:</p>
+    <ol>
+      <li><strong>A két fiú átevez</strong> a jobb partra (1. út).</li>
+      <li><strong>Az egyik fiú visszahozza</strong> a csónakot a bal partra (2. út).</li>
+      <li><strong>Egy katona egyedül átevez</strong> a jobb partra (3. út).</li>
+      <li><strong>A jobb parton várakozó másik fiú visszahozza</strong> a csónakot a bal partra (4. út).</li>
+    </ol>
+    <p>Ez a 4 lépéses ciklus minden katonát átjuttat, végül a két fiú együtt átmegy a jobb partra. Így <em>N</em> katona átjuttatásához <strong>4N + 1</strong> átkelés szükséges (3 katonánál <strong>13 út</strong>).</p>
+  </div>
+
+  <div class="top-bar">
+    <div class="level-tabs" id="levelTabs"></div>
+    <div class="stats-pill">
+      <div>Átkelések: <strong id="tripCount">0</strong></div>
+      <div>Optimális cél: <strong id="bestTrips">13</strong> út</div>
+    </div>
+  </div>
+
+  <div class="river-arena">
+    <!-- Left Bank -->
+    <div class="bank left">
+      <div class="bank-title">Bal part (Indulás)</div>
+      <div class="bank-people" id="leftBank"></div>
+      <div class="bank-title" id="leftCount">5 fő</div>
+    </div>
+
+    <!-- River -->
+    <div class="water">
+      <div class="wave"></div>
+      <div class="wave"></div>
+      <div class="wave"></div>
+
+      <div class="boat-wrapper at-left" id="boatWrapper" onclick="handleBoatClick()" title="Kattints a csónakra az átkeléshez!">
+        <div class="boat-badge" id="boatBadge">Kattints a csónakra az induláshoz</div>
+        <div class="boat-passengers" id="boatPassengers"></div>
+        <div class="boat-hull" id="boatHull">CSÓNAK ➔</div>
+      </div>
+    </div>
+
+    <!-- Right Bank -->
+    <div class="bank right">
+      <div class="bank-title">Jobb part (Cél)</div>
+      <div class="bank-people" id="rightBank"></div>
+      <div class="bank-title" id="rightCount">0 fő</div>
+    </div>
+  </div>
+
+  <div class="controls-bar">
+    <button class="btn" id="undoBtn" onclick="undoMove()" disabled>↩️ Visszavonás</button>
+    <button class="btn" onclick="resetLevel()">🔄 Újrakezdés</button>
+    <button class="btn primary" id="autoBtn" onclick="toggleAutoSolve()">✨ Automatikus megoldás</button>
+  </div>
+
+  <div class="status-banner" id="statusBanner">
+    Kattints a szereplőkre a beszálláshoz, majd kattints magára a csónakra az átkeléshez!
+  </div>
+
+  <div class="log-box">
+    <div class="log-title">Átkelési napló</div>
+    <div class="log-list" id="logList"></div>
+  </div>
+</div>
+
+<script>
+const LEVELS = [
+  { id: 0, name: "1. Klasszikus (3 katona, 2 fiú)", soldiers: 3, boys: 2, optimal: 13 },
+  { id: 1, name: "2. Közepes (4 katona, 2 fiú)", soldiers: 4, boys: 2, optimal: 17 },
+  { id: 2, name: "3. Nehéz (5 katona, 2 fiú)", soldiers: 5, boys: 2, optimal: 21 }
+];
+
+let currentLevel = 0;
+let people = []; // { id, type: 'soldier'|'boy', label, loc: 'left'|'boat'|'right' }
+let boatSide = "left"; // 'left' | 'right'
+let trips = 0;
+let history = [];
+let logs = [];
+let isAnimating = false;
+let autoTimer = null;
+
+function toggleTheme() {
+  const body = document.body;
+  const isDark = body.getAttribute("data-theme") === "dark";
+  body.setAttribute("data-theme", isDark ? "light" : "dark");
+  document.getElementById("themeBtn").textContent = isDark ? "🌙 Sötét mód" : "☀️ Világos mód";
+}
+
+function toggleInfo() {
+  document.getElementById("infoDrawer").classList.toggle("open");
+}
+
+function initTabs() {
+  const container = document.getElementById("levelTabs");
+  container.innerHTML = "";
+  LEVELS.forEach((lvl, idx) => {
+    const btn = document.createElement("button");
+    btn.className = "tab-btn" + (idx === currentLevel ? " active" : "");
+    btn.textContent = lvl.name;
+    btn.onclick = () => loadLevel(idx);
+    container.appendChild(btn);
+  });
+}
+
+function loadLevel(idx) {
+  stopAuto();
+  currentLevel = idx;
+  isAnimating = false;
+  boatSide = "left";
+  trips = 0;
+  history = [];
+  logs = [];
+
+  const lvl = LEVELS[idx];
+  people = [];
+  for (let i = 1; i <= lvl.soldiers; i++) {
+    people.push({ id: `s${i}`, type: "soldier", label: `Katona ${i}`, loc: "left" });
+  }
+  for (let i = 1; i <= lvl.boys; i++) {
+    people.push({ id: `b${i}`, type: "boy", label: `Fiú ${i}`, loc: "left" });
+  }
+
+  document.getElementById("bestTrips").textContent = lvl.optimal;
+  initTabs();
+  renderAll();
+  setBanner("Kattints a bal parti szereplőkre a beszálláshoz, majd kattints a csónakra!");
+}
+
+function saveSnapshot() {
+  history.push({
+    people: people.map(p => ({ ...p })),
+    boatSide,
+    trips,
+    logs: [...logs]
+  });
+}
+
+function undoMove() {
+  if (history.length === 0 || isAnimating || autoTimer) return;
+  const prev = history.pop();
+  people = prev.people;
+  boatSide = prev.boatSide;
+  trips = prev.trips;
+  logs = prev.logs;
+  renderAll();
+  setBanner("Utolsó lépés visszavonva.");
+}
+
+function togglePerson(id, fromAuto = false) {
+  if (!fromAuto && (isAnimating || autoTimer)) return;
+  if (isWon()) return;
+
+  const p = people.find(x => x.id === id);
+  if (!p) return;
+
+  // Disembark from boat to current boatSide
+  if (p.loc === "boat") {
+    if (!fromAuto) saveSnapshot();
+    p.loc = boatSide;
+    renderAll();
+    setBanner(`${p.label} kiszállt a(z) ${boatSide === "left" ? "bal" : "jobb"} partra.`);
+    return;
+  }
+
+  // Must be on the same bank as the boat
+  if (p.loc !== boatSide) {
+    setBanner(`⚠️ A csónak jelenleg a ${boatSide === "left" ? "bal" : "jobb"} parton van!`, "error");
+    return;
+  }
+
+  // Check boat capacity rules: max 1 soldier OR max 2 boys
+  const inBoat = people.filter(x => x.loc === "boat");
+  const soldiersInBoat = inBoat.filter(x => x.type === "soldier").length;
+  const boysInBoat = inBoat.filter(x => x.type === "boy").length;
+
+  if (p.type === "soldier") {
+    if (soldiersInBoat >= 1 || boysInBoat >= 1) {
+      setBanner("⚠️ A csónakba csak 1 katona VAGY legfeljebb 2 fiú fér el!", "error");
+      return;
+    }
+  } else {
+    if (soldiersInBoat >= 1 || boysInBoat >= 2) {
+      setBanner("⚠️ A csónakba csak 1 katona VAGY legfeljebb 2 fiú fér el!", "error");
+      return;
+    }
+  }
+
+  if (!fromAuto) saveSnapshot();
+  p.loc = "boat";
+  renderAll();
+  setBanner(`${p.label} beszállt a csónakba. Kattints a csónakra az induláshoz!`);
+}
+
+function handleBoatClick() {
+  if (isAnimating || autoTimer || isWon()) return;
+  crossRiver(false);
+}
+
+function crossRiver(fromAuto = false, callback = null) {
+  const inBoat = people.filter(x => x.loc === "boat");
+  if (inBoat.length === 0) {
+    setBanner("⚠️ Üres csónak nem kelhet át! Előbb kattints egy szereplőre a beszálláshoz.", "error");
+    return;
+  }
+
+  if (!fromAuto) saveSnapshot();
+
+  isAnimating = true;
+  const targetSide = boatSide === "left" ? "right" : "left";
+  const passengerNames = inBoat.map(x => x.label).join(" + ");
+
+  boatSide = targetSide;
+  trips++;
+  logs.push(`${trips}. út (${targetSide === "right" ? "➔ Jobbra" : "⬅ Balra"}): ${passengerNames}`);
+
+  renderAll();
+  setBanner(`🚣 Átkelés folyamatban (${passengerNames})...`);
+
+  setTimeout(() => {
+    // Automatically disembark passengers on arrival so the user/next step is super smooth
+    inBoat.forEach(p => {
+      p.loc = boatSide;
+    });
+    isAnimating = false;
+    renderAll();
+
+    if (isWon()) {
+      stopAuto();
+      const opt = LEVELS[currentLevel].optimal;
+      const msg = trips === opt
+        ? `🎉 Gratulálok! Mindenki átért a lehető legkevesebb, ${trips} átkelésből!`
+        : `🎉 Sikerült! Mindenki átért ${trips} átkelésből (az optimális megoldás ${opt} út).`;
+      setBanner(msg, "win");
+    } else if (!fromAuto) {
+      setBanner(`Megérkeztek a ${boatSide === "left" ? "bal" : "jobb"} partra! Válaszd ki a következő utas(oka)t.`);
+    }
+
+    if (callback) callback();
+  }, 880);
+}
+
+function isWon() {
+  return people.every(p => p.loc === "right");
+}
+
+function createPersonEl(p) {
+  const el = document.createElement("div");
+  el.className = `person ${p.type}`;
+  el.onclick = (e) => {
+    e.stopPropagation();
+    togglePerson(p.id);
+  };
+  el.title = p.loc === "boat" ? "Kattints a kiszálláshoz" : "Kattints a beszálláshoz";
+  el.innerHTML = `
+    <div class="person-icon">${p.type === "soldier" ? "💂" : "👦"}</div>
+    <div class="person-label">${p.label}</div>
+  `;
+  return el;
+}
+
+function renderAll() {
+  const leftBank = document.getElementById("leftBank");
+  const rightBank = document.getElementById("rightBank");
+  const boatPassengers = document.getElementById("boatPassengers");
+  const boatWrapper = document.getElementById("boatWrapper");
+  const boatBadge = document.getElementById("boatBadge");
+  const boatHull = document.getElementById("boatHull");
+
+  leftBank.innerHTML = "";
+  rightBank.innerHTML = "";
+  boatPassengers.innerHTML = "";
+
+  let lCount = 0;
+  let rCount = 0;
+  let bCount = 0;
+
+  people.forEach(p => {
+    const el = createPersonEl(p);
+    if (p.loc === "left") {
+      leftBank.appendChild(el);
+      lCount++;
+    } else if (p.loc === "right") {
+      rightBank.appendChild(el);
+      rCount++;
+    } else {
+      boatPassengers.appendChild(el);
+      bCount++;
+    }
+  });
+
+  document.getElementById("leftCount").textContent = `${lCount} fő`;
+  document.getElementById("rightCount").textContent = `${rCount} fő`;
+  document.getElementById("tripCount").textContent = trips;
+
+  boatWrapper.classList.toggle("at-left", boatSide === "left");
+  boatWrapper.classList.toggle("at-right", boatSide === "right");
+  boatWrapper.classList.toggle("ready", bCount > 0 && !isAnimating);
+
+  if (isAnimating) {
+    boatBadge.textContent = "Evezés...";
+  } else if (bCount > 0) {
+    boatBadge.textContent = boatSide === "left" ? "🖱️ Kattints: Átkelés jobbra ➔" : "🖱️ Kattints: Átkelés balra ⬅";
+  } else {
+    boatBadge.textContent = "Üres csónak (szállj be!)";
+  }
+
+  boatHull.textContent = boatSide === "left" ? "CSÓNAK ➔" : "⬅ CSÓNAK";
+
+  document.getElementById("undoBtn").disabled = history.length === 0 || isAnimating || !!autoTimer;
+
+  const logList = document.getElementById("logList");
+  logList.innerHTML = "";
+  logs.forEach(entry => {
+    const chip = document.createElement("div");
+    chip.className = "log-chip";
+    chip.textContent = entry;
+    logList.appendChild(chip);
+  });
+  logList.scrollTop = logList.scrollHeight;
+}
+
+function setBanner(msg, type = "") {
+  const b = document.getElementById("statusBanner");
+  b.textContent = msg;
+  b.className = "status-banner" + (type ? ` ${type}` : "");
+}
+
+function resetLevel() {
+  loadLevel(currentLevel);
+}
+
+function toggleAutoSolve() {
+  if (autoTimer) {
+    stopAuto();
+    return;
+  }
+
+  loadLevel(currentLevel);
+  const numSoldiers = LEVELS[currentLevel].soldiers;
+
+  // Build exact sequence of moves: board people, then cross
+  const steps = [];
+  for (let s = 1; s <= numSoldiers; s++) {
+    // 1. Both boys cross to right
+    steps.push({ type: "board", ids: ["b1", "b2"] });
+    steps.push({ type: "cross" });
+    // 2. Boy 1 returns to left
+    steps.push({ type: "board", ids: ["b1"] });
+    steps.push({ type: "cross" });
+    // 3. Soldier s crosses to right
+    steps.push({ type: "board", ids: [`s${s}`] });
+    steps.push({ type: "cross" });
+    // 4. Boy 2 returns to left
+    steps.push({ type: "board", ids: ["b2"] });
+    steps.push({ type: "cross" });
+  }
+  // Final trip: Both boys cross to right
+  steps.push({ type: "board", ids: ["b1", "b2"] });
+  steps.push({ type: "cross" });
+
+  document.getElementById("autoBtn").textContent = "⏹️ Megállítás";
+  setBanner("Automatikus megoldás folyamatban...");
+
+  let idx = 0;
+  function runNext() {
+    if (!autoTimer || idx >= steps.length) {
+      stopAuto();
+      return;
+    }
+    const step = steps[idx++];
+    if (step.type === "board") {
+      step.ids.forEach(id => togglePerson(id, true));
+      autoTimer = setTimeout(runNext, 500);
+    } else if (step.type === "cross") {
+      crossRiver(true, () => {
+        if (autoTimer) {
+          autoTimer = setTimeout(runNext, 450);
+        }
+      });
+    }
+  }
+
+  autoTimer = setTimeout(runNext, 400);
+}
+
+function stopAuto() {
+  if (autoTimer) {
+    clearTimeout(autoTimer);
+    autoTimer = null;
+  }
+  document.getElementById("autoBtn").textContent = "✨ Automatikus megoldás";
+}
+
+loadLevel(0);
+</script>
+</body>
+</html>

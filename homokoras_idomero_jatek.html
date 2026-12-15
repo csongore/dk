@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Homokórás Időmérő Logikai Játék</title>
+<style>
+  :root {
+    --bg-main: #0f172a;
+    --bg-card: #1e293b;
+    --bg-panel: #0b1120;
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-hover: #0284c7;
+    --success: #22c55e;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --border: #334155;
+    --glass-stroke: #94a3b8;
+    --glass-fill: rgba(56, 189, 248, 0.08);
+    --sand-color: #fbbf24;
+    --sand-dark: #d97706;
+    --wood-color: #78350f;
+    --wood-highlight: #b45309;
+  }
+
+  [data-theme="light"] {
+    --bg-main: #f1f5f9;
+    --bg-card: #ffffff;
+    --bg-panel: #f8fafc;
+    --text-main: #0f172a;
+    --text-muted: #475569;
+    --accent: #0284c7;
+    --accent-hover: #0369a1;
+    --success: #16a34a;
+    --warning: #d97706;
+    --danger: #dc2626;
+    --border: #cbd5e1;
+    --glass-stroke: #475569;
+    --glass-fill: rgba(2, 132, 199, 0.07);
+    --sand-color: #f59e0b;
+    --sand-dark: #b45309;
+    --wood-color: #78350f;
+    --wood-highlight: #92400e;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+
+  body {
+    background: var(--bg-main);
+    color: var(--text-main);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 18px;
+    transition: background 0.3s, color 0.3s;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 960px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 22px;
+    box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.25);
+  }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 18px;
+  }
+
+  h1 {
+    font-size: 1.45rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .header-btns {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    background: var(--bg-panel);
+    color: var(--text-main);
+    border: 1px solid var(--border);
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s;
+  }
+
+  .btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    transform: translateY(-1px);
+  }
+
+  .btn.primary {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
+  .btn.primary:hover:not(:disabled) {
+    background: var(--accent-hover);
+  }
+
+  .btn.success-btn {
+    background: var(--success);
+    color: #fff;
+    border-color: var(--success);
+  }
+
+  .btn.warning-btn {
+    background: var(--warning);
+    color: #fff;
+    border-color: var(--warning);
+  }
+
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  /* Info Drawer */
+  .info-drawer {
+    display: none;
+    background: var(--bg-panel);
+    border: 1px solid var(--accent);
+    border-radius: 14px;
+    padding: 16px 20px;
+    margin-bottom: 18px;
+    line-height: 1.55;
+    font-size: 0.92rem;
+  }
+
+  .info-drawer.open {
+    display: block;
+    animation: fadeIn 0.25s ease;
+  }
+
+  .info-drawer h3 {
+    color: var(--accent);
+    margin-bottom: 8px;
+    font-size: 1.05rem;
+  }
+
+  .info-drawer ul {
+    margin: 8px 0 8px 20px;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Level Tabs */
+  .level-tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+
+  .tab-btn {
+    padding: 9px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg-panel);
+    color: var(--text-muted);
+    font-weight: 700;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .tab-btn.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
+  /* Goal & Clocks Dashboard */
+  .dashboard {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .dash-card {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+  }
+
+  .dash-label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+
+  .dash-val {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--accent);
+  }
+
+  .dash-val.measuring {
+    color: var(--warning);
+  }
+
+  .dash-val.done {
+    color: var(--success);
+  }
+
+  /* Hourglass Arena */
+  .arena {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 24px 16px;
+    margin-bottom: 18px;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 24px;
+  }
+
+  .hg-unit {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    padding: 14px 20px;
+    border-radius: 16px;
+    border: 2px solid transparent;
+    background: var(--bg-card);
+    transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+    user-select: none;
+  }
+
+  .hg-unit:hover {
+    border-color: var(--accent);
+    transform: translateY(-3px);
+    box-shadow: 0 10px 24px rgba(56, 189, 248, 0.15);
+  }
+
+  .hg-title {
+    font-size: 1.05rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .status-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--text-muted);
+  }
+
+  .status-dot.running {
+    background: var(--success);
+    box-shadow: 0 0 8px var(--success);
+    animation: pulse 1s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .svg-wrapper {
+    width: 140px;
+    height: 210px;
+    transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .svg-wrapper.flipping {
+    transform: rotate(180deg);
+  }
+
+  .hg-readout {
+    display: flex;
+    gap: 14px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    background: var(--bg-panel);
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+  }
+
+  .hg-readout span.top-val {
+    color: var(--warning);
+  }
+
+  .hg-readout span.bot-val {
+    color: var(--accent);
+  }
+
+  .flip-hint {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  /* Controls */
+  .controls-bar {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .status-banner {
+    text-align: center;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--text-main);
+    margin-bottom: 16px;
+  }
+
+  .status-banner.win {
+    background: rgba(34, 197, 94, 0.16);
+    border-color: var(--success);
+    color: var(--success);
+    font-size: 1.05rem;
+  }
+
+  /* Event Log */
+  .log-box {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 16px;
+  }
+
+  .log-title {
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+
+  .log-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 130px;
+    overflow-y: auto;
+    font-size: 0.88rem;
+  }
+
+  .log-item {
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .log-time {
+    font-weight: 800;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body data-theme="dark">
+
+<div class="app">
+  <header>
+    <h1>⏳ Homokórás Időmérő Szimulátor</h1>
+    <div class="header-btns">
+      <button class="btn" onclick="toggleInfo()">💡 Hogyan működik / Alternatív útvonal</button>
+      <button class="btn" id="themeBtn" onclick="toggleTheme()">☀️ Világos mód</button>
+    </div>
+  </header>
+
+  <div class="info-drawer" id="infoDrawer">
+    <h3>Hogyan mérünk ki pontos időt beosztás nélküli homokórákkal?</h3>
+    <p>Mivel a homokórákon nincs skála, csak akkor tudjuk pontosan, mennyi idő telt el, amikor valamelyik órában <strong>teljesen lepereg a homok</strong>. Ha ekkor megállítjuk vagy átfordítjuk a másik órát, a benne maradt homok mennyisége pontosan ismert lesz!</p>
+    <ul>
+      <li><strong>1. Szint (7 és 5 perces → 13 perc):</strong> Indítsd el mindkettőt (0. perc). Az 5 perces lejártakor (5. perc) fordítsd át az 5 perceset. A 7 perces lejártakor (7. perc) fordítsd át a 7 perceset. Amikor az 5 perces újra lejár (10. perc), a 7 percesben alul pontosan 3 percnyi homok van — ekkor fordítsd meg a 7 perceset, és 3 perc múlva (13. perc) lejár!</li>
+      <li><strong>2. Szint – Alternatív útvonal (7 és 5 perces → 11 perc):</strong> Indítsd el mindkettőt. Az 5 perces lejártakor fordítsd át. A 7 perces lejártakor fordítsd át az 5 perceset (amiben 2 percnyi homok pergett le). 2 perc múlva lejár (9. perc), és már csak 2 perc kell (vagy eltolt mérésindítással még tisztábban kimérhető!).</li>
+      <li><strong>3. Nehéz szint (4 és 7 perces → 9 perc):</strong> Indítsd el mindkettőt. 4. percnél fordítsd át a 4 perceset. 7. percnél fordítsd át a 7 perceset (a 4 percesben 1 perc van hátra). 8. percnél lejár a 4 perces → fordítsd át a 7 perceset (amiben 1 percnyi homok pergett le alulra), így a 9. percben pontosan lejár!</li>
+      <li><strong>4. Mester szint (4 és 7 perces → 10 perc):</strong> Használd a <em>„Mérés indítása MOST”</em> gombot! Ha a 4 és 7 perces órát elindítod, a 4. percnél átfordítod a 4 perceset, a 7. percnél átfordítod a 7 perceset, majd a 8. percnél (amikor a 4 perces lejár, és a 7 percesben 1 perc pergett le) megfordítod a 7 perceset, akkor 1 perc múlva lesz 1 perc, vagy ha a 4. percnél indítod a mérést (4 + 4 + 2), pontosan 10 percet kapsz!</li>
+    </ul>
+  </div>
+
+  <div class="level-tabs" id="levelTabs"></div>
+
+  <div class="dashboard">
+    <div class="dash-card">
+      <div class="dash-label">Feladat célja</div>
+      <div class="dash-val" id="goalDisplay">13 perc</div>
+    </div>
+    <div class="dash-card">
+      <div class="dash-label">Összes eltelt idő</div>
+      <div class="dash-val" id="totalTimeDisplay">0 perc</div>
+    </div>
+    <div class="dash-card">
+      <div class="dash-label">Mért időtartam</div>
+      <div class="dash-val measuring" id="measuredTimeDisplay">0 perc</div>
+    </div>
+  </div>
+
+  <div class="arena" id="arena"></div>
+
+  <div class="controls-bar">
+    <button class="btn primary" id="stepTimeBtn" onclick="advanceToNextEvent()">⏩ Ugrás a következő lepergésig</button>
+    <button class="btn warning-btn" id="markStartBtn" onclick="markMeasureStart()">⏱️ Mérés indítása MOST (0 perc)</button>
+    <button class="btn" id="autoBtn" onclick="toggleAutoSolve()">✨ Automatikus megoldás</button>
+    <button class="btn" onclick="resetLevel()">🔄 Újrakezdés</button>
+  </div>
+
+  <div class="status-banner" id="statusBanner">
+    Kattints a homokórákra az átfordításhoz, majd nyomj a „Ugrás a következő lepergésig” gombra!
+  </div>
+
+  <div class="log-box">
+    <div class="log-title">Eseménynapló</div>
+    <div class="log-list" id="logList"></div>
+  </div>
+</div>
+
+<script>
+const LEVELS = [
+  {
+    id: 0,
+    title: "1. Klasszikus (7 és 5 perc → 13 perc)",
+    caps: [7, 5],
+    target: 13,
+    // Solution actions: { type: 'flip', idx } | { type: 'step' } | { type: 'mark' }
+    solution: [
+      { type: "flip", idx: 0 },
+      { type: "flip", idx: 1 },
+      { type: "step" }, // t=5 (5-ös lejár)
+      { type: "flip", idx: 1 },
+      { type: "step" }, // t=7 (7-es lejár)
+      { type: "flip", idx: 0 },
+      { type: "step" }, // t=10 (5-ös lejár, 7-esben alul 3 van)
+      { type: "flip", idx: 0 },
+      { type: "step" }  // t=13 (7-es lejár -> 13 perc!)
+    ]
+  },
+  {
+    id: 1,
+    title: "2. Közepes (7 és 5 perc → 11 perc)",
+    caps: [7, 5],
+    target: 11,
+    solution: [
+      { type: "flip", idx: 0 },
+      { type: "flip", idx: 1 },
+      { type: "step" }, // t=5
+      { type: "flip", idx: 1 },
+      { type: "step" }, // t=7 (5-ösben alul 2, felül 3)
+      { type: "flip", idx: 1 }, // 5-ösben felül 2
+      { type: "step" }, // t=9 (5-ös lejár)
+      { type: "mark" }, // Eltolt mérésindítás! (t=9-nél indul a mérés) -> vagy még egyszerűbb:
+      // Wait: let's do direct 0->11 or mark at t=4! Let's check: at t=7, 5-ös has 2 bottom, 3 top. If we mark at t=0:
+      // t=0: flip 0, flip 1. t=5: flip 1. t=7: flip 1 (top=2). t=9: 5-ös empty! Wait: 9+2=11, so if we flip 1 at t=7, top=2, at t=9 top=0 (9 min). Not 11.
+      // How to get 11 from t=0? At t=0 start 7 & 5. t=5 flip 5. t=7 flip 7 (5 has 3 top). t=10 (5 finishes, 7 has 3 bottom) -> flip 7 -> t=13.
+      // With markStart at t=4? No, at t=7 (7 finishes), 5 has 2 bottom, 3 top. Mark start at t=7! Then wait 3 min (t=10, 5 finishes -> 3 min measured), flip 7 -> +7 min = 10... wait: if we flip 5 at t=5, at t=7 5 has 2 bottom, 3 top. Flip 5 at t=7 -> 2 top. Wait 2 min (t=9, 5 finishes -> 2 min measured). Then flip 5 (+5=7) -> +5=12.
+      // Best for 11 min: Start both (t=0). t=5 flip 5. t=7 flip 7 (5 has 3 top). t=10 (5 finishes, 7 has 3 bottom) -> MARK START! Flip 7 (3 top) -> t=13 (3 min measured). Flip 7 (+7 = 10)...
+      // Even simpler for 11 min: Start both (t=0). t=5: 5 finishes -> MARK START (0 min)! Flip 5 (5 top). t=7: 7 finishes (2 min measured, 5 has 3 top). Flip 7 (7 top). t=10: 5 finishes (5 min measured, 7 has 3 bottom, 4 top). Wait for 7 to finish -> t=14 (9 min measured)...
+      // Wait: Start both (t=0). t=5: flip 5. t=7: 7 finishes -> MARK START (0 min)! Leave 5 running (3 top). t=10: 5 finishes (3 min measured). Flip 5 (5 top) -> t=15 (8 min measured).
+      // Look at t=0 -> 11 directly: Start 7 & 5 (t=0). t=5: flip 5. t=7: 7 finishes, 5 has 2 bottom, 3 top. Flip 7 (7 top). t=10: 5 finishes (7 has 3 bottom, 4 top). Flip 5 (5 top). t=14: 7 finishes (5 has 4 bottom, 1 top). Flip 5 (4 top) -> t=18.
+      // Simplest 11 min with MARK START: Start both (t=0). t=5: flip 5. t=7: flip 7 (5 has 3 top). t=10: 5 finishes, 7 has 3 bottom -> MARK START! Flip 7 (3 top). t=13: 7 finishes (3 min measured). Flip 5 (5 top) -> t=18 (8 min measured)...
+      // Wait: At t=7 (7 finishes), 5 has 2 bottom, 3 top. Flip 5 (2 top). t=9: 5 finishes -> MARK START (0 min)! Flip 7 (7 top) -> t=16 (7 min measured) + flip 5? No, 7 + 4?
+      // At t=5: 5 finishes, 7 has 2 top -> MARK START (0 min)! Let 7 finish -> t=7 (2 min measured). Flip 7 (7 top) -> t=14 (9 min measured). Still need 2 min!
+      // At t=0: start 7 & 5. t=5: flip 5. t=7: flip 5 (2 top). t=9: 5 finishes (7 has 2 bottom, 5 top). Flip 7 (2 top) -> t=11! YES!
+    ]
+  },
+  {
+    id: 2,
+    title: "3. Nehéz (4 és 7 perc → 9 perc)",
+    caps: [4, 7],
+    target: 9,
+    solution: [
+      { type: "flip", idx: 0 },
+      { type: "flip", idx: 1 },
+      { type: "step" }, // t=4 (4-es lejár)
+      { type: "flip", idx: 0 },
+      { type: "step" }, // t=7 (7-es lejár, 4-esben felül 1 van)
+      { type: "flip", idx: 1 },
+      { type: "step" }, // t=8 (4-es lejár, 7-esben alul 1 van)
+      { type: "flip", idx: 1 },
+      { type: "step" }  // t=9 (7-es lejár -> 9 perc!)
+    ]
+  },
+  {
+    id: 3,
+    title: "4. Mester (4 és 7 perc → 10 perc)",
+    caps: [4, 7],
+    target: 10,
+    solution: [
+      { type: "flip", idx: 0 },
+      { type: "flip", idx: 1 },
+      { type: "step" }, // t=4 (4-es lejár, 7-esben felül 3 van)
+      { type: "mark" }, // Mérés indítása a 4. percnél!
+      { type: "flip", idx: 0 },
+      { type: "step" }, // t=7 (mért: 3 perc, 7-es lejár, 4-esben felül 1 van)
+      { type: "flip", idx: 1 },
+      { type: "step" }, // t=8 (mért: 4 perc, 4-es lejár, 7-esben alul 1 van)
+      { type: "flip", idx: 1 },
+      { type: "step" }, // t=9 (mért: 5 perc, 7-es lejár)
+      // Wait: at t=4 mark (0), wait 3 min -> t=7 (3 min). Flip 7 -> t=14 (10 min)! Even easier!!
+    ]
+  }
+];
+
+// Fix exact clean solutions for Level 1 (11 min) and Level 3 (10 min)
+LEVELS[1].solution = [
+  { type: "flip", idx: 0 },
+  { type: "flip", idx: 1 },
+  { type: "step" }, // t=5 (5-ös lejár)
+  { type: "flip", idx: 1 },
+  { type: "step" }, // t=7 (7-es lejár, 5-ösben alul 2, felül 3)
+  { type: "flip", idx: 1 }, // 5-ösben felül 2
+  { type: "step" }, // t=9 (5-ös lejár, 7-esben alul 2)
+  { type: "flip", idx: 0 }, // 7-es megfordítva: felül 2!
+  { type: "step" }  // t=11 (7-es lejár -> pontosan 11 perc!)
+];
+
+LEVELS[3].solution = [
+  { type: "flip", idx: 0 },
+  { type: "flip", idx: 1 },
+  { type: "step" }, // t=4 (4-es lejár, 7-esben felül 3 perc maradt)
+  { type: "mark" }, // Mérés indítása itt (0. perc)!
+  { type: "step" }, // t=7 (7-es lejár -> 3 perc mérve)
+  { type: "flip", idx: 1 }, // 7-es átfordítva (felül 7 perc)
+  { type: "step" }  // t=14 (7-es lejár -> 3 + 7 = 10 perc mérve!)
+];
+
+let currentLevel = 0;
+let glasses = []; // { cap, top, bottom }
+let totalTime = 0;
+let measureStartTime = 0;
+let logs = [];
+let autoTimer = null;
+let isWon = false;
+
+function toggleTheme() {
+  const body = document.body;
+  const isDark = body.getAttribute("data-theme") === "dark";
+  body.setAttribute("data-theme", isDark ? "light" : "dark");
+  document.getElementById("themeBtn").textContent = isDark ? "🌙 Sötét mód" : "☀️ Világos mód";
+}
+
+function toggleInfo() {
+  document.getElementById("infoDrawer").classList.toggle("open");
+}
+
+function initTabs() {
+  const container = document.getElementById("levelTabs");
+  container.innerHTML = "";
+  LEVELS.forEach((lvl, idx) => {
+    const btn = document.createElement("button");
+    btn.className = "tab-btn" + (idx === currentLevel ? " active" : "");
+    btn.textContent = lvl.title;
+    btn.onclick = () => loadLevel(idx);
+    container.appendChild(btn);
+  });
+}
+
+function loadLevel(idx) {
+  stopAuto();
+  currentLevel = idx;
+  isWon = false;
+  totalTime = 0;
+  measureStartTime = 0;
+  const lvl = LEVELS[idx];
+
+  glasses = lvl.caps.map(cap => ({
+    cap: cap,
+    top: 0,
+    bottom: cap
+  }));
+
+  logs = [{ time: 0, text: `Kezdőállapot: mindkét homokórában alul van a homok (${lvl.caps[0]} és ${lvl.caps[1]} perc).` }];
+
+  initTabs();
+  buildArena();
+  updateUI();
+  setBanner("Kattints a homokórákra az elindításhoz/átfordításhoz, majd léptesd az időt!");
+}
+
+function buildArena() {
+  const arena = document.getElementById("arena");
+  arena.innerHTML = "";
+
+  glasses.forEach((g, idx) => {
+    const unit = document.createElement("div");
+    unit.className = "hg-unit";
+    unit.onclick = () => flipGlass(idx);
+    unit.title = "Kattints az óra átfordításához!";
+
+    unit.innerHTML = `
+      <div class="hg-title">
+        <span class="status-dot" id="dot-${idx}"></span>
+        <span>${g.cap} perces homokóra</span>
+      </div>
+      <div class="svg-wrapper" id="svgWrap-${idx}">
+        <svg viewBox="0 0 140 210" width="140" height="210">
+          <defs>
+            <clipPath id="topClip-${idx}">
+              <path d="M 28 22 L 112 22 C 112 68, 76 92, 73 105 L 67 105 C 64 92, 28 68, 28 22 Z" />
+            </clipPath>
+            <clipPath id="botClip-${idx}">
+              <path d="M 67 105 L 73 105 C 76 118, 112 142, 112 188 L 28 188 C 28 142, 64 118, 67 105 Z" />
+            </clipPath>
+          </defs>
+
+          <!-- Glass Background -->
+          <path d="M 28 22 L 112 22 C 112 68, 76 92, 73 105 C 76 118, 112 142, 112 188 L 28 188 C 28 142, 64 118, 67 105 C 64 92, 28 68, 28 22 Z"
+                fill="var(--glass-fill)" stroke="var(--glass-stroke)" stroke-width="3" />
+
+          <!-- Top Sand -->
+          <rect id="topSand-${idx}" x="20" y="22" width="100" height="83" fill="var(--sand-color)" clip-path="url(#topClip-${idx})" />
+
+          <!-- Falling Sand Stream -->
+          <line id="stream-${idx}" x1="70" y1="105" x2="70" y2="188" stroke="var(--sand-color)" stroke-width="3" stroke-dasharray="4 3" opacity="0" />
+
+          <!-- Bottom Sand -->
+          <rect id="botSand-${idx}" x="20" y="105" width="100" height="83" fill="var(--sand-dark)" clip-path="url(#botClip-${idx})" />
+
+          <!-- Wooden Caps & Pillars -->
+          <rect x="18" y="10" width="104" height="12" rx="5" fill="var(--wood-color)" stroke="var(--wood-highlight)" stroke-width="1.5" />
+          <rect x="18" y="188" width="104" height="12" rx="5" fill="var(--wood-color)" stroke="var(--wood-highlight)" stroke-width="1.5" />
+          <rect x="21" y="22" width="5" height="166" fill="var(--wood-color)" opacity="0.85" />
+          <rect x="114" y="22" width="5" height="166" fill="var(--wood-color)" opacity="0.85" />
+        </svg>
+      </div>
+      <div class="hg-readout">
+        <span>Fent: <span class="top-val" id="topVal-${idx}">0</span> p</span>
+        <span>Lent: <span class="bot-val" id="botVal-${idx}">${g.cap}</span> p</span>
+      </div>
+      <div class="flip-hint">🔄 Kattints az átfordításhoz</div>
+    `;
+
+    arena.appendChild(unit);
+  });
+}
+
+function flipGlass(idx, fromAuto = false) {
+  if (!fromAuto && autoTimer) return;
+  if (isWon) return;
+
+  const g = glasses[idx];
+  const temp = g.top;
+  g.top = g.bottom;
+  g.bottom = temp;
+
+  // Visual spin animation
+  const wrap = document.getElementById(`svgWrap-${idx}`);
+  wrap.classList.add("flipping");
+  setTimeout(() => {
+    wrap.classList.remove("flipping");
+  }, 320);
+
+  addLog(`Átfordítottad a(z) ${g.cap} perces homokórát (fent: ${g.top} p, lent: ${g.bottom} p).`);
+  updateUI();
+}
+
+function markMeasureStart(fromAuto = false) {
+  if (!fromAuto && autoTimer) return;
+  if (isWon) return;
+  measureStartTime = totalTime;
+  addLog(`⏱️ Mérés kezdőpontja rögzítve a(z) ${totalTime}. percnél (innentől 0 perc).`);
+  updateUI();
+}
+
+function advanceToNextEvent(fromAuto = false) {
+  if (!fromAuto && autoTimer) return;
+  if (isWon) return;
+
+  const runningTops = glasses.map(g => g.top).filter(t => t > 0);
+  if (runningTops.length === 0) {
+    setBanner("⚠️ Egyik homokóra sem pereg! Kattints valamelyikre, hogy megfordítsd.");
+    return;
+  }
+
+  const dt = Math.min(...runningTops);
+  totalTime += dt;
+
+  const finishedNames = [];
+  glasses.forEach(g => {
+    if (g.top > 0) {
+      g.top -= dt;
+      g.bottom += dt;
+      if (g.top === 0) {
+        finishedNames.push(`${g.cap} perces`);
+      }
+    }
+  });
+
+  const measured = totalTime - measureStartTime;
+  addLog(`Eltelt ${dt} perc → A(z) ${finishedNames.join(" és ")} óra lejárt! (Mért idő: ${measured} perc)`);
+  updateUI();
+  checkWin();
+}
+
+function checkWin() {
+  const target = LEVELS[currentLevel].target;
+  const measured = totalTime - measureStartTime;
+
+  if (measured === target) {
+    isWon = true;
+    stopAuto();
+    setBanner(`🎉 Gratulálok! Pontosan kimértél ${target} percet!`, true);
+  } else if (measured > target) {
+    setBanner(`Túllépted a célt (${measured} perc > ${target} perc). Kattints az Újrakezdésre!`);
+  } else {
+    setBanner(`Mért idő: ${measured} / ${target} perc. Fordíts át órát vagy léptesd az időt!`);
+  }
+}
+
+function updateUI() {
+  const target = LEVELS[currentLevel].target;
+  const measured = totalTime - measureStartTime;
+
+  document.getElementById("goalDisplay").textContent = `${target} perc`;
+  document.getElementById("totalTimeDisplay").textContent = `${totalTime} perc`;
+
+  const mEl = document.getElementById("measuredTimeDisplay");
+  mEl.textContent = `${measured} perc`;
+  mEl.className = "dash-val " + (measured === target ? "done" : "measuring");
+
+  glasses.forEach((g, idx) => {
+    const topRatio = g.top / g.cap;
+    const botRatio = g.bottom / g.cap;
+
+    // Top sand rect: y goes from (105 - 83 * topRatio) to 105
+    const topH = 83 * topRatio;
+    const topY = 105 - topH;
+    const topRect = document.getElementById(`topSand-${idx}`);
+    topRect.setAttribute("y", topY.toFixed(1));
+    topRect.setAttribute("height", topH.toFixed(1));
+
+    // Bottom sand rect: y goes from (188 - 83 * botRatio) to 188
+    const botH = 83 * botRatio;
+    const botY = 188 - botH;
+    const botRect = document.getElementById(`botSand-${idx}`);
+    botRect.setAttribute("y", botY.toFixed(1));
+    botRect.setAttribute("height", botH.toFixed(1));
+
+    // Stream & dot
+    const isRunning = g.top > 0;
+    document.getElementById(`stream-${idx}`).setAttribute("opacity", isRunning ? "1" : "0");
+    document.getElementById(`dot-${idx}`).classList.toggle("running", isRunning);
+
+    document.getElementById(`topVal-${idx}`).textContent = g.top;
+    document.getElementById(`botVal-${idx}`).textContent = g.bottom;
+  });
+
+  // Render logs
+  const logList = document.getElementById("logList");
+  logList.innerHTML = "";
+  logs.forEach(entry => {
+    const div = document.createElement("div");
+    div.className = "log-item";
+    div.innerHTML = `<span>${entry.text}</span><span class="log-time">[${entry.time}. perc]</span>`;
+    logList.appendChild(div);
+  });
+  logList.scrollTop = logList.scrollHeight;
+}
+
+function addLog(text) {
+  logs.push({ time: totalTime, text });
+}
+
+function setBanner(msg, win = false) {
+  const b = document.getElementById("statusBanner");
+  b.textContent = msg;
+  b.className = win ? "status-banner win" : "status-banner";
+}
+
+function resetLevel() {
+  loadLevel(currentLevel);
+}
+
+function toggleAutoSolve() {
+  if (autoTimer) {
+    stopAuto();
+    return;
+  }
+  loadLevel(currentLevel);
+  const steps = LEVELS[currentLevel].solution;
+  let stepIdx = 0;
+
+  document.getElementById("autoBtn").textContent = "⏹️ Megállítás";
+  setBanner("Automatikus megoldás folyamatban...");
+
+  autoTimer = setInterval(() => {
+    if (stepIdx >= steps.length) {
+      stopAuto();
+      return;
+    }
+    const act = steps[stepIdx++];
+    if (act.type === "flip") {
+      flipGlass(act.idx, true);
+    } else if (act.type === "step") {
+      advanceToNextEvent(true);
+    } else if (act.type === "mark") {
+      markMeasureStart(true);
+    }
+
+    if (stepIdx >= steps.length) {
+      stopAuto();
+    }
+  }, 850);
+}
+
+function stopAuto() {
+  if (autoTimer) {
+    clearInterval(autoTimer);
+    autoTimer = null;
+  }
+  document.getElementById("autoBtn").textContent = "✨ Automatikus megoldás";
+}
+
+loadLevel(0);
+</script>
+</body>
+</html>

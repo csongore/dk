@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hanoi Tornyai Logikai Játék</title>
+<style>
+  :root {
+    --bg-main: #0f172a;
+    --bg-card: #1e293b;
+    --bg-panel: #0b1120;
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-hover: #0284c7;
+    --success: #22c55e;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --border: #334155;
+    --peg-color: #64748b;
+    --peg-base: #475569;
+    --peg-hover: rgba(56, 189, 248, 0.14);
+  }
+
+  [data-theme="light"] {
+    --bg-main: #f1f5f9;
+    --bg-card: #ffffff;
+    --bg-panel: #f8fafc;
+    --text-main: #0f172a;
+    --text-muted: #475569;
+    --accent: #0284c7;
+    --accent-hover: #0369a1;
+    --success: #16a34a;
+    --warning: #d97706;
+    --danger: #dc2626;
+    --border: #cbd5e1;
+    --peg-color: #94a3b8;
+    --peg-base: #64748b;
+    --peg-hover: rgba(2, 132, 199, 0.10);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+
+  body {
+    background: var(--bg-main);
+    color: var(--text-main);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 18px;
+    transition: background 0.3s, color 0.3s;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 960px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 22px;
+    box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.25);
+  }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 18px;
+  }
+
+  h1 {
+    font-size: 1.45rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .header-btns {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    background: var(--bg-panel);
+    color: var(--text-main);
+    border: 1px solid var(--border);
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s;
+  }
+
+  .btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    transform: translateY(-1px);
+  }
+
+  .btn.primary {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
+  .btn.primary:hover:not(:disabled) {
+    background: var(--accent-hover);
+  }
+
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .info-drawer {
+    display: none;
+    background: var(--bg-panel);
+    border: 1px solid var(--accent);
+    border-radius: 14px;
+    padding: 16px 20px;
+    margin-bottom: 18px;
+    line-height: 1.55;
+    font-size: 0.93rem;
+  }
+
+  .info-drawer.open {
+    display: block;
+    animation: fadeIn 0.25s ease;
+  }
+
+  .info-drawer h3 {
+    color: var(--accent);
+    margin-bottom: 8px;
+    font-size: 1.05rem;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .disk-selector {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .disk-selector span {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+
+  .tab-btn {
+    padding: 7px 13px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg-panel);
+    color: var(--text-muted);
+    font-weight: 700;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .tab-btn.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
+  .stats-pill {
+    display: flex;
+    gap: 16px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    padding: 8px 16px;
+    border-radius: 12px;
+    font-size: 0.88rem;
+  }
+
+  .stats-pill strong {
+    color: var(--accent);
+  }
+
+  .rules-box {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 14px;
+    margin-bottom: 16px;
+    font-size: 0.88rem;
+    color: var(--text-muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* Game Stage */
+  .stage {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 28px 16px 20px;
+    margin-bottom: 16px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    min-height: 330px;
+    user-select: none;
+  }
+
+  .peg-column {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    border-radius: 14px;
+    padding: 10px 6px 12px;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: background 0.2s, border-color 0.2s;
+  }
+
+  .peg-column:hover,
+  .peg-column.drag-over {
+    background: var(--peg-hover);
+    border-color: var(--accent);
+  }
+
+  .peg-column.selected-source {
+    background: rgba(56, 189, 248, 0.12);
+    border-color: var(--accent);
+  }
+
+  .peg-rod {
+    position: absolute;
+    bottom: 44px;
+    width: 12px;
+    height: 215px;
+    background: linear-gradient(90deg, var(--peg-base), var(--peg-color), var(--peg-base));
+    border-radius: 8px 8px 0 0;
+    z-index: 1;
+  }
+
+  .peg-base {
+    width: 92%;
+    height: 14px;
+    background: var(--peg-base);
+    border-radius: 8px;
+    z-index: 2;
+  }
+
+  .peg-label {
+    margin-top: 8px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .peg-label.goal-peg {
+    color: var(--success);
+  }
+
+  .disks-stack {
+    position: relative;
+    z-index: 3;
+    width: 100%;
+    height: 215px;
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+    justify-content: flex-start;
+    padding-bottom: 2px;
+    gap: 3px;
+  }
+
+  .disk {
+    height: 24px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-weight: 800;
+    font-size: 0.8rem;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.32), inset 0 2px 3px rgba(255, 255, 255, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s;
+  }
+
+  .disk.top-disk {
+    cursor: grab;
+  }
+
+  .disk.top-disk:hover {
+    filter: brightness(1.08);
+  }
+
+  .disk.lifted {
+    transform: translateY(-28px) scale(1.04);
+    box-shadow: 0 14px 22px rgba(0, 0, 0, 0.45), 0 0 0 3px var(--accent);
+  }
+
+  .action-bar {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+
+  .speed-control {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 10px;
+    font-size: 0.84rem;
+    font-weight: 600;
+  }
+
+  .speed-control select {
+    background: var(--bg-card);
+    color: var(--text-main);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 3px 6px;
+    font-weight: 700;
+  }
+
+  .status-line {
+    text-align: center;
+    font-size: 0.95rem;
+    font-weight: 700;
+    min-height: 26px;
+    color: var(--text-muted);
+    margin-bottom: 14px;
+  }
+
+  .status-line.error {
+    color: var(--danger);
+  }
+
+  .status-line.win {
+    color: var(--success);
+    font-size: 1.08rem;
+  }
+
+  .log-box {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 16px;
+  }
+
+  .log-title {
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+
+  .log-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    max-height: 85px;
+    overflow-y: auto;
+  }
+
+  .log-chip {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    padding: 3px 9px;
+    border-radius: 8px;
+    font-size: 0.8rem;
+  }
+</style>
+</head>
+<body data-theme="dark">
+
+<div class="app">
+  <header>
+    <h1>🗼 Hanoi Tornyai Szimulátor</h1>
+    <div class="header-btns">
+      <button class="btn" onclick="toggleInfo()">💡 Rekurzív megoldás és képlet</button>
+      <button class="btn" id="themeBtn" onclick="toggleTheme()">☀️ Világos mód</button>
+    </div>
+  </header>
+
+  <div class="info-drawer" id="infoDrawer">
+    <h3>Hogyan működik a Hanoi tornyai algoritmus?</h3>
+    <p>Ha <strong>N darab korongot</strong> szeretnénk átrakni az <strong>A rúdról</strong> a <strong>C rúdra</strong> a <strong>B rúd</strong> segítségével, a feladat mindig ugyanarra a 3 rekurzív lépésre bontható:</p>
+    <ol style="margin: 8px 0 8px 22px;">
+      <li>Rakd át a felső <strong>N − 1 korongot</strong> az <strong>A</strong> rúdról a segédrúdra (<strong>B</strong>).</li>
+      <li>Rakd át a legalsó, <strong>legnagyobb (N-edik) korongot</strong> az <strong>A</strong> rúdról a célrúdra (<strong>C</strong>).</li>
+      <li>Rakd át az <strong>N − 1 korongot</strong> a segédrúdról (<strong>B</strong>) a legnagyobb korong tetejére (<strong>C</strong>).</li>
+    </ol>
+    <p><strong>Minimális lépésszám képlete:</strong> $2^N - 1$ lépés (pl. 3 korongnál $2^3 - 1 = \mathbf{7}$, 4 korongnál $\mathbf{15}$, 5 korongnál $\mathbf{31}$, 6 korongnál $\mathbf{63}$, 7 korongnál $\mathbf{127}$ lépés).</p>
+  </div>
+
+  <div class="top-bar">
+    <div class="disk-selector">
+      <span>Korongok száma:</span>
+      <button class="tab-btn active" onclick="setDiskCount(3)">3</button>
+      <button class="tab-btn" onclick="setDiskCount(4)">4</button>
+      <button class="tab-btn" onclick="setDiskCount(5)">5</button>
+      <button class="tab-btn" onclick="setDiskCount(6)">6</button>
+      <button class="tab-btn" onclick="setDiskCount(7)">7</button>
+    </div>
+
+    <div class="stats-pill">
+      <div>Lépések: <strong id="moveCounter">0</strong></div>
+      <div>Minimum ($2^N - 1$): <strong id="minMoves">7</strong></div>
+    </div>
+  </div>
+
+  <div class="rules-box">
+    <span><strong>Cél:</strong> Rakd át az összes korongot a <strong>C (Jobb)</strong> rúdra! Nagyobb korong soha nem kerülhet kisebbre.</span>
+    <span>🖱️ Kattints a rudakra vagy húzd a legfelső korongot!</span>
+  </div>
+
+  <div class="stage">
+    <div class="peg-column" id="pegCol0"
+         onclick="handlePegClick(0)"
+         ondragover="allowDrop(event)"
+         ondragleave="leaveDrop(event)"
+         ondrop="dropOnPeg(event, 0)">
+      <div class="disks-stack" id="stack0"></div>
+      <div class="peg-rod"></div>
+      <div class="peg-base"></div>
+      <div class="peg-label">A rúd (Indulás)</div>
+    </div>
+
+    <div class="peg-column" id="pegCol1"
+         onclick="handlePegClick(1)"
+         ondragover="allowDrop(event)"
+         ondragleave="leaveDrop(event)"
+         ondrop="dropOnPeg(event, 1)">
+      <div class="disks-stack" id="stack1"></div>
+      <div class="peg-rod"></div>
+      <div class="peg-base"></div>
+      <div class="peg-label">B rúd (Segéd)</div>
+    </div>
+
+    <div class="peg-column" id="pegCol2"
+         onclick="handlePegClick(2)"
+         ondragover="allowDrop(event)"
+         ondragleave="leaveDrop(event)"
+         ondrop="dropOnPeg(event, 2)">
+      <div class="disks-stack" id="stack2"></div>
+      <div class="peg-rod"></div>
+      <div class="peg-base"></div>
+      <div class="peg-label goal-peg">C rúd (Cél 🎯)</div>
+    </div>
+  </div>
+
+  <div class="action-bar">
+    <button class="btn" id="undoBtn" onclick="undoMove()" disabled>↩️ Visszavonás</button>
+    <button class="btn" onclick="resetGame()">🔄 Újrakezdés</button>
+    <button class="btn primary" id="autoBtn" onclick="toggleAutoSolve()">✨ Automatikus megoldás</button>
+    <div class="speed-control">
+      <label for="speedSelect">Sebesség:</label>
+      <select id="speedSelect">
+        <option value="750">Normál</option>
+        <option value="350" selected>Gyors</option>
+        <option value="120">Turbó</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="status-line" id="statusLine">Kattints az A rúdra a legfelső korong felemeléséhez, vagy húzd egérrel a másik rúdra!</div>
+
+  <div class="log-box">
+    <div class="log-title">Lépésnapló</div>
+    <div class="log-list" id="logList"></div>
+  </div>
+</div>
+
+<script>
+const DISK_COLORS = [
+  "linear-gradient(135deg, #ef4444, #b91c1c)",
+  "linear-gradient(135deg, #f97316, #c2410c)",
+  "linear-gradient(135deg, #eab308, #a16207)",
+  "linear-gradient(135deg, #22c55e, #15803d)",
+  "linear-gradient(135deg, #06b6d4, #0e7490)",
+  "linear-gradient(135deg, #3b82f6, #1d4ed8)",
+  "linear-gradient(135deg, #a855f7, #7e22ce)"
+];
+
+const PEG_NAMES = ["A", "B", "C"];
+
+let diskCount = 3;
+let pegs = [[], [], []]; // pegs[i] holds disk sizes from bottom to top (1 = smallest, diskCount = largest)
+let selectedPeg = null;
+let moves = 0;
+let history = [];
+let autoTimer = null;
+let isWon = false;
+
+function toggleTheme() {
+  const body = document.body;
+  const isDark = body.getAttribute("data-theme") === "dark";
+  body.setAttribute("data-theme", isDark ? "light" : "dark");
+  document.getElementById("themeBtn").textContent = isDark ? "🌙 Sötét mód" : "☀️ Világos mód";
+}
+
+function toggleInfo() {
+  document.getElementById("infoDrawer").classList.toggle("open");
+}
+
+function setDiskCount(n) {
+  stopAuto();
+  diskCount = n;
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.classList.toggle("active", Number(btn.textContent) === n);
+  });
+  resetGame();
+}
+
+function resetGame() {
+  stopAuto();
+  pegs = [[], [], []];
+  for (let size = diskCount; size >= 1; size--) {
+    pegs[0].push(size);
+  }
+  selectedPeg = null;
+  moves = 0;
+  history = [];
+  isWon = false;
+
+  document.getElementById("minMoves").textContent = Math.pow(2, diskCount) - 1;
+  renderAll();
+  setStatus("Kattints egy rúdra a legfelső korong kiválasztásához, vagy húzd egérrel!");
+}
+
+function handlePegClick(pegIdx) {
+  if (autoTimer || isWon) return;
+
+  if (selectedPeg === null) {
+    if (pegs[pegIdx].length === 0) {
+      setStatus("Ez a rúd üres! Válassz egy olyan rudat, amin van korong.", "error");
+      return;
+    }
+    selectedPeg = pegIdx;
+    renderAll();
+    const topDisk = pegs[pegIdx][pegs[pegIdx].length - 1];
+    setStatus(`Kiválasztva: ${topDisk}. korong (${PEG_NAMES[pegIdx]} rúd). Kattints a célrúdra!`);
+  } else if (selectedPeg === pegIdx) {
+    selectedPeg = null;
+    renderAll();
+    setStatus("Korong visszaengedve.");
+  } else {
+    const from = selectedPeg;
+    selectedPeg = null;
+    tryMove(from, pegIdx);
+  }
+}
+
+/* Drag and Drop */
+function dragStart(ev, pegIdx) {
+  if (autoTimer || isWon) {
+    ev.preventDefault();
+    return;
+  }
+  selectedPeg = null;
+  ev.dataTransfer.setData("text/plain", String(pegIdx));
+  ev.dataTransfer.effectAllowed = "move";
+}
+
+function allowDrop(ev) {
+  ev.preventDefault();
+  ev.currentTarget.classList.add("drag-over");
+}
+
+function leaveDrop(ev) {
+  ev.currentTarget.classList.remove("drag-over");
+}
+
+function dropOnPeg(ev, toPeg) {
+  ev.preventDefault();
+  ev.currentTarget.classList.remove("drag-over");
+  if (autoTimer || isWon) return;
+  const fromPeg = Number(ev.dataTransfer.getData("text/plain"));
+  if (Number.isNaN(fromPeg) || fromPeg === toPeg) return;
+  tryMove(fromPeg, toPeg);
+}
+
+function tryMove(from, to) {
+  if (pegs[from].length === 0) return false;
+  const disk = pegs[from][pegs[from].length - 1];
+  const targetTop = pegs[to].length > 0 ? pegs[to][pegs[to].length - 1] : Infinity;
+
+  if (disk > targetTop) {
+    renderAll();
+    setStatus(`❌ Szabálytalan lépés! A(z) ${disk}. korong nagyobb, mint a célrúdon lévő ${targetTop}. korong.`, "error");
+    return false;
+  }
+
+  pegs[from].pop();
+  pegs[to].push(disk);
+  moves++;
+  history.push({ from, to, disk });
+  renderAll();
+
+  if (pegs[2].length === diskCount) {
+    isWon = true;
+    stopAuto();
+    const optimal = Math.pow(2, diskCount) - 1;
+    const bonus = moves === optimal ? " (Tökéletes, minimális lépésszám!)" : "";
+    setStatus(`🎉 Gratulálok! Sikeresen átraktad mind a ${diskCount} korongot ${moves} lépésből!${bonus}`, "win");
+  } else {
+    setStatus(`${disk}. korong áthelyezve: ${PEG_NAMES[from]} → ${PEG_NAMES[to]}`);
+  }
+  return true;
+}
+
+function undoMove() {
+  if (history.length === 0 || autoTimer) return;
+  const last = history.pop();
+  pegs[last.to].pop();
+  pegs[last.from].push(last.disk);
+  moves--;
+  isWon = false;
+  selectedPeg = null;
+  renderAll();
+  setStatus("Utolsó lépés visszavonva.");
+}
+
+function setStatus(msg, type = "") {
+  const el = document.getElementById("statusLine");
+  el.textContent = msg;
+  el.className = "status-line" + (type ? ` ${type}` : "");
+}
+
+function renderAll() {
+  for (let p = 0; p < 3; p++) {
+    const col = document.getElementById(`pegCol${p}`);
+    col.classList.toggle("selected-source", selectedPeg === p);
+
+    const stack = document.getElementById(`stack${p}`);
+    stack.innerHTML = "";
+
+    pegs[p].forEach((size, idx) => {
+      const isTop = idx === pegs[p].length - 1;
+      const diskEl = document.createElement("div");
+      diskEl.className = "disk" + (isTop ? " top-disk" : "") + (isTop && selectedPeg === p ? " lifted" : "");
+
+      const widthPct = 28 + ((size - 1) / Math.max(1, diskCount - 1)) * 62;
+      diskEl.style.width = `${widthPct}%`;
+      diskEl.style.background = DISK_COLORS[(size - 1) % DISK_COLORS.length];
+      diskEl.textContent = size;
+
+      if (isTop) {
+        diskEl.draggable = true;
+        diskEl.ondragstart = (e) => dragStart(e, p);
+      }
+
+      stack.appendChild(diskEl);
+    });
+  }
+
+  document.getElementById("moveCounter").textContent = moves;
+  document.getElementById("undoBtn").disabled = history.length === 0 || !!autoTimer;
+
+  const logList = document.getElementById("logList");
+  logList.innerHTML = "";
+  history.forEach((h, i) => {
+    const chip = document.createElement("div");
+    chip.className = "log-chip";
+    chip.textContent = `${i + 1}. [${h.disk}]: ${PEG_NAMES[h.from]}→${PEG_NAMES[h.to]}`;
+    logList.appendChild(chip);
+  });
+  logList.scrollTop = logList.scrollHeight;
+}
+
+/* Recursive Hanoi Solver */
+function generateHanoiMoves(n, source, auxiliary, target, result) {
+  if (n === 0) return;
+  generateHanoiMoves(n - 1, source, target, auxiliary, result);
+  result.push([source, target]);
+  generateHanoiMoves(n - 1, auxiliary, source, target, result);
+}
+
+function toggleAutoSolve() {
+  if (autoTimer) {
+    stopAuto();
+    return;
+  }
+  resetGame();
+  const plan = [];
+  generateHanoiMoves(diskCount, 0, 1, 2, plan);
+
+  document.getElementById("autoBtn").textContent = "⏹️ Megállítás";
+  setStatus("Automatikus rekurzív megoldás folyamatban...");
+
+  let stepIdx = 0;
+  function step() {
+    if (stepIdx >= plan.length) {
+      stopAuto();
+      return;
+    }
+    const [from, to] = plan[stepIdx++];
+    tryMove(from, to);
+
+    if (stepIdx < plan.length && autoTimer !== null) {
+      const delay = Number(document.getElementById("speedSelect").value);
+      autoTimer = setTimeout(step, delay);
+    } else {
+      stopAuto();
+    }
+  }
+
+  const initialDelay = Number(document.getElementById("speedSelect").value);
+  autoTimer = setTimeout(step, initialDelay);
+}
+
+function stopAuto() {
+  if (autoTimer) {
+    clearTimeout(autoTimer);
+    autoTimer = null;
+  }
+  document.getElementById("autoBtn").textContent = "✨ Automatikus megoldás";
+  document.getElementById("undoBtn").disabled = history.length === 0;
+}
+
+resetGame();
+</script>
+</body>
+</html>
